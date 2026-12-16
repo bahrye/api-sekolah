@@ -1,7 +1,7 @@
 {
-  "last_updated": "2026-12-16T07:58:37.731Z",
+  "last_updated": "2026-12-16T23:25:55.473Z",
   "total_provinsi": 39,
-  "total_sekolah": 555670,
+  "total_sekolah": 555663,
   "provinsi": [
     {
       "nama": "LUAR NEGERI",
@@ -83,7 +83,7 @@
         "data_jawa_barat_part2.json",
         "data_jawa_barat_part3.json"
       ],
-      "total": 85475
+      "total": 85474
     },
     {
       "nama": "PROV. JAWA TENGAH",
@@ -136,7 +136,7 @@
       "files": [
         "data_kalimantan_timur.json"
       ],
-      "total": 7024
+      "total": 7023
     },
     {
       "nama": "PROV. KALIMANTAN UTARA",
@@ -264,7 +264,7 @@
       "files": [
         "data_sulawesi_barat.json"
       ],
-      "total": 4456
+      "total": 4455
     },
     {
       "nama": "PROV. SULAWESI SELATAN",
@@ -272,7 +272,7 @@
       "files": [
         "data_sulawesi_selatan.json"
       ],
-      "total": 19964
+      "total": 19962
     },
     {
       "nama": "PROV. SULAWESI TENGAH",
@@ -280,7 +280,7 @@
       "files": [
         "data_sulawesi_tengah.json"
       ],
-      "total": 9046
+      "total": 9045
     },
     {
       "nama": "PROV. SULAWESI TENGGARA",
@@ -312,7 +312,7 @@
       "files": [
         "data_sumatera_selatan.json"
       ],
-      "total": 15801
+      "total": 15800
     },
     {
       "nama": "PROV. SUMATERA UTARA",
