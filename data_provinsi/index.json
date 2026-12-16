@@ -1,7 +1,7 @@
 {
-  "last_updated": "2026-12-15T13:16:00.557Z",
+  "last_updated": "2026-12-16T07:58:37.731Z",
   "total_provinsi": 39,
-  "total_sekolah": 555675,
+  "total_sekolah": 555670,
   "provinsi": [
     {
       "nama": "LUAR NEGERI",
@@ -104,7 +104,7 @@
         "data_jawa_timur_part3.json",
         "data_jawa_timur_part4.json"
       ],
-      "total": 91709
+      "total": 91710
     },
     {
       "nama": "PROV. KALIMANTAN BARAT",
@@ -168,7 +168,7 @@
       "files": [
         "data_lampung.json"
       ],
-      "total": 16594
+      "total": 16592
     },
     {
       "nama": "PROV. MALUKU",
@@ -200,7 +200,7 @@
       "files": [
         "data_nusa_tenggara_timur.json"
       ],
-      "total": 15219
+      "total": 15215
     },
     {
       "nama": "PROV. PAPUA",
