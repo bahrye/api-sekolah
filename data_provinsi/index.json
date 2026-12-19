@@ -1,7 +1,7 @@
 {
-  "last_updated": "2026-12-18T21:03:11.154Z",
+  "last_updated": "2026-12-19T20:10:58.918Z",
   "total_provinsi": 39,
-  "total_sekolah": 555663,
+  "total_sekolah": 555662,
   "provinsi": [
     {
       "nama": "LUAR NEGERI",
@@ -200,7 +200,7 @@
       "files": [
         "data_nusa_tenggara_timur.json"
       ],
-      "total": 15215
+      "total": 15214
     },
     {
       "nama": "PROV. PAPUA",
