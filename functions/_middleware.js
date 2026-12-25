@@ -11,6 +11,8 @@ const BLOCKED_PUBLIC_PATHS = new Set([
   '/backfill-row-fp',
   '/status-sync',
   '/sync-status',
+  '/state',
+  '/api/update',
 ]);
 
 /** Halaman / API sinkron internal — tidak untuk publik */
@@ -42,22 +44,28 @@ export async function onRequest(context) {
 
   try {
     const response = await context.next();
-    if (!isApi) return response;
+    const secured = new Response(response.body, response);
+    secured.headers.set('X-Content-Type-Options', 'nosniff');
+    secured.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+    if (!isApi) {
+      secured.headers.set('X-Frame-Options', 'SAMEORIGIN');
+      return secured;
+    }
 
-    const ct = response.headers.get('content-type') || '';
-    if (response.status >= 500 && ct.includes('text/html')) {
+    const ct = secured.headers.get('content-type') || '';
+    if (secured.status >= 500 && ct.includes('text/html')) {
       return new Response(
         JSON.stringify({
           status: 'error',
           message:
             'Batas CPU Cloudflare Pages (kode 1102). Terjadi beban CPU tinggi pada edge function.',
-          http_status: response.status,
+          http_status: secured.status,
           retry_after_seconds: 10,
         }),
-        { status: response.status, headers: jsonHeaders }
+        { status: secured.status, headers: jsonHeaders }
       );
     }
-    return response;
+    return secured;
   } catch (err) {
     if (isApi) {
       return new Response(

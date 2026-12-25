@@ -1,5 +1,6 @@
 import { getSupabase } from '../lib/db.js';
 import { getDataSourceUrl } from '../lib/source-config.js';
+import { getSessionFromRequest } from '../lib/auth.js';
 
 const PROVINCES = {
   '010000': 'D.K.I. JAKARTA', '020000': 'JAWA BARAT', '030000': 'JAWA TENGAH', '040000': 'D.I. YOGYAKARTA',
@@ -25,6 +26,19 @@ export async function onRequestGet(context) {
     const supabase = getSupabase(context.env);
     const url = new URL(context.request.url);
     const isForce = url.searchParams.get('refresh') === 'true' || url.searchParams.get('force') === 'true';
+
+    // Hanya izinkan force refresh (39+ request ke server pusat) untuk admin atau script dengan secret
+    if (isForce) {
+      const secret = url.searchParams.get('secret') || context.request.headers.get('x-cron-secret') || '';
+      const validSecret = context.env?.CRON_SECRET || context.env?.SYNC_SECRET;
+      const session = await getSessionFromRequest(context.request, context.env).catch(() => null);
+      if (!session && (!validSecret || secret !== validSecret)) {
+        return new Response(
+          JSON.stringify({ success: false, error: 'Unauthorized: refresh/force memerlukan autentikasi admin atau secret.' }),
+          { status: 401, headers: { 'Content-Type': 'application/json' } }
+        );
+      }
+    }
 
     let synced_today = 0;
     try {
@@ -66,6 +80,7 @@ export async function onRequestGet(context) {
             {
               headers: {
                 'Content-Type': 'application/json',
+                'Cache-Control': 'public, max-age=60, s-maxage=300, stale-while-revalidate=600',
                 'Access-Control-Allow-Origin': '*',
               },
             }

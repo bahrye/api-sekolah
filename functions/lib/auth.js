@@ -1,7 +1,10 @@
 export const COOKIE_NAME = 'sync_admin_session';
 
 async function getSecretKey(env) {
-  const secret = env?.SYNC_SECRET || env?.CRON_SECRET || 'sync-admin-default-secret-key-39prov';
+  const secret = env?.SYNC_SECRET || env?.CRON_SECRET;
+  if (!secret) {
+    throw new Error('SYNC_SECRET atau CRON_SECRET belum dikonfigurasi pada environment.');
+  }
   const encoder = new TextEncoder();
   return await crypto.subtle.importKey(
     'raw',
@@ -53,9 +56,11 @@ export async function createSessionToken(email, env) {
 }
 
 export async function verifySessionToken(token, env) {
-  if (!token || typeof token !== 'string' || !token.includes('.')) return null;
+  if (!token || typeof token !== 'string') return null;
+  const parts = token.split('.');
+  if (parts.length !== 2 || !parts[0] || !parts[1]) return null;
   try {
-    const [dataBase64, sigBase64] = token.split('.');
+    const [dataBase64, sigBase64] = parts;
     const key = await getSecretKey(env);
 
     const sigStr = atob(sigBase64);
@@ -85,12 +90,18 @@ export async function verifySessionToken(token, env) {
 
 export function parseCookies(cookieHeader) {
   const cookies = {};
-  if (!cookieHeader) return cookies;
+  if (!cookieHeader || typeof cookieHeader !== 'string') return cookies;
   cookieHeader.split(';').forEach(c => {
     const parts = c.trim().split('=');
     const k = parts[0];
     const v = parts.slice(1).join('=');
-    if (k) cookies[k] = decodeURIComponent(v);
+    if (k) {
+      try {
+        cookies[k] = decodeURIComponent(v);
+      } catch {
+        cookies[k] = v;
+      }
+    }
   });
   return cookies;
 }

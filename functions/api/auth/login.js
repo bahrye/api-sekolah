@@ -1,16 +1,53 @@
 import { getSupabase } from '../../lib/db.js';
 import { createSessionToken, createAuthCookie } from '../../lib/auth.js';
 
-async function sha256Hex(text) {
-  const encoder = new TextEncoder();
-  const data = encoder.encode(text);
-  const hashBuffer = await crypto.subtle.digest('SHA-256', data);
-  const hashArray = Array.from(new Uint8Array(hashBuffer));
-  return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+// Rate limiter per-IP di memori isolate (pertahanan lapis pertama selain Cloudflare WAF)
+const LOGIN_ATTEMPTS = new Map();
+const MAX_FAILED_ATTEMPTS = 10;
+const WINDOW_MS = 5 * 60 * 1000;
+
+function checkLoginRateLimit(ip) {
+  const now = Date.now();
+  const entry = LOGIN_ATTEMPTS.get(ip);
+  if (!entry || now > entry.resetAt) {
+    return { blocked: false };
+  }
+  if (entry.count >= MAX_FAILED_ATTEMPTS) {
+    return { blocked: true, retryAfterSec: Math.ceil((entry.resetAt - now) / 1000) };
+  }
+  return { blocked: false };
+}
+
+function recordFailedAttempt(ip) {
+  const now = Date.now();
+  const entry = LOGIN_ATTEMPTS.get(ip);
+  if (!entry || now > entry.resetAt) {
+    LOGIN_ATTEMPTS.set(ip, { count: 1, resetAt: now + WINDOW_MS });
+  } else {
+    entry.count += 1;
+  }
+  // Jaga ukuran Map agar tidak tumbuh tanpa batas
+  if (LOGIN_ATTEMPTS.size > 1000) {
+    for (const [k, v] of LOGIN_ATTEMPTS.entries()) {
+      if (now > v.resetAt) LOGIN_ATTEMPTS.delete(k);
+    }
+  }
 }
 
 export async function onRequestPost(context) {
   const { request, env } = context;
+  const clientIp = request.headers.get('CF-Connecting-IP') || request.headers.get('X-Forwarded-For') || 'unknown';
+
+  const rate = checkLoginRateLimit(clientIp);
+  if (rate.blocked) {
+    return new Response(
+      JSON.stringify({ ok: false, error: `Terlalu banyak percobaan login gagal. Coba lagi dalam ${rate.retryAfterSec} detik.` }),
+      {
+        status: 429,
+        headers: { 'Content-Type': 'application/json', 'Retry-After': String(rate.retryAfterSec) },
+      }
+    );
+  }
 
   try {
     let email = '';
@@ -51,6 +88,7 @@ export async function onRequestPost(context) {
     }
 
     if (!isAuthenticated) {
+      recordFailedAttempt(clientIp);
       return new Response(
         JSON.stringify({ ok: false, error: 'Email atau password yang Anda masukkan salah.' }),
         {
@@ -59,6 +97,8 @@ export async function onRequestPost(context) {
         }
       );
     }
+
+    LOGIN_ATTEMPTS.delete(clientIp);
 
     // Login sukses: Buat token sesi
     const token = await createSessionToken(email, env);

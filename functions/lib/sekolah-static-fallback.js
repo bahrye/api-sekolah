@@ -83,48 +83,42 @@ export async function handleStaticFallback(context, params, originalError = '') 
         targetFiles = Array.isArray(mapped) ? mapped : [mapped];
       }
 
-      let list = [];
+      // Proses file part secara bertahap dan hentikan begitu kebutuhan offset+limit terpenuhi (hemat RAM Worker)
+      const needed = offset + limit;
+      const upperBentuk = bentuk ? bentuk.trim().toUpperCase() : null;
+      const upperKw = keyword ? keyword.trim().toUpperCase() : null;
+
       for (const fn of targetFiles) {
         const provinceData = await loadAssetJson(context, `/data_provinsi/${fn}`);
-        if (Array.isArray(provinceData)) {
-          list.push(...provinceData);
+        if (!Array.isArray(provinceData)) continue;
+
+        for (const r of provinceData) {
+          if (countryFilter && (r.nama_kabupaten || '').toUpperCase() !== countryFilter) continue;
+          if (upperBentuk && (r.bentuk_pendidikan || '').toUpperCase() !== upperBentuk) continue;
+          if (upperKw && !(r.npsn || '').toUpperCase().includes(upperKw) && !(r.nama || '').toUpperCase().includes(upperKw)) continue;
+          matchedRows.push(r);
+          if (!upperKw && !upperBentuk && matchedRows.length >= needed) break;
         }
+
+        if (matchedRows.length >= needed) break;
       }
 
-      if (list.length > 0) {
-        if (countryFilter) {
-          list = list.filter(r => (r.nama_kabupaten || '').toUpperCase() === countryFilter);
-        }
-
-        if (bentuk) {
-          const upperBentuk = bentuk.trim().toUpperCase();
-          list = list.filter(r => (r.bentuk_pendidikan || '').toUpperCase() === upperBentuk);
-        }
-
-        if (keyword) {
-          const kw = keyword.trim().toUpperCase();
-          list = list.filter(r =>
-            (r.npsn || '').toUpperCase().includes(kw) ||
-            (r.nama || '').toUpperCase().includes(kw)
-          );
-        }
-
-        totalCandidates = list.length;
-        matchedRows = list.slice(offset, offset + limit);
-      }
+      totalCandidates = matchedRows.length;
+      matchedRows = matchedRows.slice(offset, offset + limit);
     } else if (keyword) {
       // 2b. Pencarian berdasarkan kata kunci tanpa filter provinsi
       const cleanKw = keyword.trim().toUpperCase();
 
       // Cek apakah berupa NPSN (atau diawali angka 3 digit)
       const prefix = cleanKw.substring(0, 3);
-      const targetSlugs = index.npsn_prefix_map?.[prefix] || (index.provinsi || []).flatMap(p => p.files || [p.file]);
+      const prefixFiles = index.npsn_prefix_map?.[prefix];
       const isExactNpsn = /^\d{8}$/.test(cleanKw) || /^[Pp]\d{7}$/.test(cleanKw);
 
-      if (targetSlugs.length > 0) {
+      if (Array.isArray(prefixFiles) && prefixFiles.length > 0) {
+        // Hanya scan file yang relevan dengan prefix NPSN (maks 3 file agar tidak melebihi batas RAM/CPU Worker)
+        const cappedFiles = prefixFiles.slice(0, 3);
         if (isExactNpsn) {
-          // Exact match NPSN: cari sampai ketemu lalu berhenti
-          for (const item of targetSlugs) {
+          for (const item of cappedFiles) {
             const fn = item.endsWith('.json') ? item : `data_${item}.json`;
             const pData = await loadAssetJson(context, `/data_provinsi/${fn}`);
             if (Array.isArray(pData)) {
@@ -136,8 +130,7 @@ export async function handleStaticFallback(context, params, originalError = '') 
             }
           }
         } else {
-          // Partial search: ambil hingga batas limit
-          for (const item of targetSlugs) {
+          for (const item of cappedFiles) {
             const fn = item.endsWith('.json') ? item : `data_${item}.json`;
             const pData = await loadAssetJson(context, `/data_provinsi/${fn}`);
             if (Array.isArray(pData)) {
@@ -153,7 +146,7 @@ export async function handleStaticFallback(context, params, originalError = '') 
         totalCandidates = matchedRows.length;
         matchedRows = matchedRows.slice(offset, offset + limit);
       } else {
-        // Fallback ke sample data jika tidak ada mapping
+        // Pencarian nama tanpa filter provinsi saat fallback: gunakan sample_schools agar tidak me-load 250MB+ JSON ke RAM Worker
         const sample = index.sample_schools || [];
         const found = sample.filter(r =>
           (r.npsn || '').toUpperCase().includes(cleanKw) ||

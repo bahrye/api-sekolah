@@ -1878,7 +1878,7 @@ let row1 = results?.find(r => r.id === 1) || { bentuk_aktif: 'tk', offset_terakh
     return new Response(html, {
       headers: {
         'Content-Type': 'text/html; charset=utf-8',
-        'Cache-Control': 'public, max-age=2, s-maxage=2, stale-while-revalidate=5',
+        'Cache-Control': 'public, max-age=5, s-maxage=10, stale-while-revalidate=30',
       },
     });
   } catch (err) {

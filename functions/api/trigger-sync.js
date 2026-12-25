@@ -1,5 +1,6 @@
 import { getSupabase } from '../lib/db.js';
 import { getSessionFromRequest } from '../lib/auth.js';
+import { getGitHubToken } from '../lib/github-token-store.js';
 
 const parseDateMs = (dStr) => {
   if (!dStr) return 0;
@@ -104,19 +105,8 @@ export async function onRequestPost(context) {
       );
     }
 
-    // 3. Ambil GitHub Personal Access Token (dari env atau database cache_data)
-    let githubToken = env.GITHUB_TOKEN || env.GH_TOKEN;
-    if (!githubToken) {
-      const { data: tokRow } = await supabase
-        .from('cache_data')
-        .select('value')
-        .eq('key', 'github_token')
-        .maybeSingle();
-
-      if (tokRow && tokRow.value) {
-        githubToken = tokRow.value.trim();
-      }
-    }
+    // 3. Ambil GitHub Personal Access Token (dari env atau tabel privat admin_secrets)
+    const { token: githubToken } = await getGitHubToken(env, supabase);
 
     if (!githubToken) {
       return new Response(

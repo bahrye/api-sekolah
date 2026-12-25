@@ -1,22 +1,12 @@
-import { getSupabase } from './lib/db.js';
+const jsonHeaders = {
+  'Content-Type': 'application/json;charset=UTF-8',
+  'Access-Control-Allow-Origin': '*',
+};
 
-export async function onRequestGet(context) {
-  try {
-    const supabase = getSupabase(context.env);
-    const { data } = await supabase
-      .from('status_sinkronisasi')
-      .select('bentuk_aktif, offset_terakhir')
-      .eq('id', 1)
-      .single();
-
-    return new Response(
-      JSON.stringify(data || { bentuk_aktif: 'tk', offset_terakhir: 0 }),
-      { headers: { 'Content-Type': 'application/json' } }
-    );
-  } catch (error) {
-    return new Response(
-      JSON.stringify({ bentuk_aktif: 'tk', offset_terakhir: 0 }),
-      { headers: { 'Content-Type': 'application/json' } }
-    );
-  }
+/** Endpoint legacy tidak lagi digunakan */
+export async function onRequest() {
+  return new Response(
+    JSON.stringify({ status: 'error', message: 'Not found' }),
+    { status: 404, headers: jsonHeaders }
+  );
 }

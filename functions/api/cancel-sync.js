@@ -1,5 +1,6 @@
 import { getSupabase } from '../lib/db.js';
 import { getSessionFromRequest } from '../lib/auth.js';
+import { getGitHubToken } from '../lib/github-token-store.js';
 
 export async function onRequestPost(context) {
   const { request, env } = context;
@@ -17,17 +18,7 @@ export async function onRequestPost(context) {
     const supabase = getSupabase(env);
 
     // 2. Ambil token GitHub untuk cancel workflow run yang aktif di GitHub Actions
-    let githubToken = env.GITHUB_TOKEN || env.GH_TOKEN;
-    if (!githubToken) {
-      const { data: tokRow } = await supabase
-        .from('cache_data')
-        .select('value')
-        .eq('key', 'github_token')
-        .maybeSingle();
-      if (tokRow && tokRow.value) {
-        githubToken = tokRow.value.trim();
-      }
-    }
+    const { token: githubToken } = await getGitHubToken(env, supabase);
 
     let cancelledRunsCount = 0;
     if (githubToken) {

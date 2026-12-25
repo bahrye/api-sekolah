@@ -18,6 +18,7 @@ export async function onRequest(context) {
 
   const DEFAULT_LIMIT = 20;
   const MAX_LIMIT = 20;
+  const MAX_OFFSET = 2000;
 
   let limit = parseInt(searchParams.get('limit'), 10);
   if (!Number.isFinite(limit) || limit < 1) limit = DEFAULT_LIMIT;
@@ -35,6 +36,28 @@ export async function onRequest(context) {
 
   if (context.request.method === 'OPTIONS') {
     return new Response(null, { headers });
+  }
+
+  if (offset > MAX_OFFSET) {
+    return new Response(
+      JSON.stringify({
+        status: 'error',
+        message: `Parameter offset maksimal adalah ${MAX_OFFSET}. Gunakan filter provinsi, bentuk, atau keyword untuk mempersempit pencarian.`,
+      }),
+      { status: 400, headers }
+    );
+  }
+
+  const trimmedKeyword = keyword?.trim() || '';
+  const isNpsnPrefix = /^\d+$/.test(trimmedKeyword) || /^[Pp]\d+$/.test(trimmedKeyword);
+  if (trimmedKeyword && !isNpsnPrefix && trimmedKeyword.length < 3) {
+    return new Response(
+      JSON.stringify({
+        status: 'error',
+        message: 'Kata kunci pencarian nama sekolah minimal 3 karakter.',
+      }),
+      { status: 400, headers }
+    );
   }
 
   try {

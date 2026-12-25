@@ -1,5 +1,6 @@
 import { getSupabase } from './lib/db.js';
 import { syncBatchToSupabase } from './lib/sync-supabase-core.js';
+import { getGitHubToken } from './lib/github-token-store.js';
 const cleanName = (name) => {
   if (!name) return '';
   return name.replace(/[^A-Z0-9]/gi, '').toUpperCase().replace(/^PROVINSI|^PROV/, '');
@@ -128,15 +129,7 @@ export async function onRequestPost(context) {
               updated_at: new Date().toISOString(),
             });
 
-            let githubToken = env.GITHUB_TOKEN || env.GH_TOKEN;
-            if (!githubToken) {
-              const { data: tokRow } = await supabase
-                .from('cache_data')
-                .select('value')
-                .eq('key', 'github_token')
-                .maybeSingle();
-              if (tokRow?.value) githubToken = tokRow.value.trim();
-            }
+            const { token: githubToken } = await getGitHubToken(env, supabase);
 
             if (githubToken && nextItem?.provinsi) {
               console.log(`[QUEUE] Memulai otomatis antrean berikutnya: ${nextItem.provinsi}`);

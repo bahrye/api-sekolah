@@ -187,7 +187,7 @@ export async function onRequestGet(context) {
       {
         headers: {
           'Content-Type': 'application/json',
-          'Cache-Control': 'no-cache, no-store, must-revalidate',
+          'Cache-Control': 'public, max-age=5, s-maxage=10, stale-while-revalidate=30',
           'Access-Control-Allow-Origin': '*',
         },
       }

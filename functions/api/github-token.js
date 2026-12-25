@@ -1,5 +1,6 @@
 import { getSupabase } from '../lib/db.js';
 import { getSessionFromRequest } from '../lib/auth.js';
+import { getGitHubToken, saveGitHubToken } from '../lib/github-token-store.js';
 
 export async function onRequestGet(context) {
   const { request, env } = context;
@@ -11,31 +12,13 @@ export async function onRequestGet(context) {
     });
   }
 
-  const envToken = env.GITHUB_TOKEN || env.GH_TOKEN;
-  if (envToken) {
-    return new Response(JSON.stringify({ ok: true, configured: true, source: 'env' }), {
-      headers: { 'Content-Type': 'application/json' },
-    });
-  }
-
+  let supabase = null;
   try {
-    const supabase = getSupabase(env);
-    const { data: row } = await supabase
-      .from('cache_data')
-      .select('value')
-      .eq('key', 'github_token')
-      .maybeSingle();
+    supabase = getSupabase(env);
+  } catch (e) {}
 
-    if (row && row.value) {
-      return new Response(JSON.stringify({ ok: true, configured: true, source: 'database' }), {
-        headers: { 'Content-Type': 'application/json' },
-      });
-    }
-  } catch (e) {
-    console.error('Error checking github_token in DB:', e.message);
-  }
-
-  return new Response(JSON.stringify({ ok: true, configured: false, source: 'none' }), {
+  const { token, source } = await getGitHubToken(env, supabase);
+  return new Response(JSON.stringify({ ok: true, configured: Boolean(token), source }), {
     headers: { 'Content-Type': 'application/json' },
   });
 }
@@ -62,18 +45,10 @@ export async function onRequestPost(context) {
     }
 
     const supabase = getSupabase(env);
-    const { error: upsertErr } = await supabase.from('cache_data').upsert({
-      key: 'github_token',
-      value: token,
-      updated_at: new Date().toISOString(),
-    });
-
-    if (upsertErr) {
-      throw new Error(upsertErr.message);
-    }
+    await saveGitHubToken(supabase, token);
 
     return new Response(
-      JSON.stringify({ ok: true, message: 'Token GitHub berhasil disimpan ke database.' }),
+      JSON.stringify({ ok: true, message: 'Token GitHub berhasil disimpan secara aman.' }),
       {
         headers: { 'Content-Type': 'application/json' },
       }
