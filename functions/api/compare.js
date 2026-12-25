@@ -138,18 +138,26 @@ export async function onRequestGet(context) {
 
     // Ambil data hitungan riil dari View Supabase v_rekap_provinsi jika tersedia
     let dbTotalsMap = new Map();
+    let vRekapError = null;
     try {
-      const { data: vRekap } = await supabase
+      const { data: vRekap, error: vErr } = await supabase
         .from('v_rekap_provinsi')
         .select('*');
-      if (vRekap && vRekap.length > 0) {
+      if (vErr) {
+        vRekapError = vErr.message;
+        console.warn('[compare] Gagal membaca v_rekap_provinsi:', vErr.message);
+      } else if (vRekap && vRekap.length > 0) {
         vRekap.forEach(r => {
           if (r.nama_provinsi) {
-            dbTotalsMap.set(cleanName(r.nama_provinsi), r.total_sekolah || 0);
+            const key = cleanName(r.nama_provinsi);
+            dbTotalsMap.set(key, (dbTotalsMap.get(key) || 0) + (r.total_sekolah || 0));
           }
         });
       }
-    } catch (e) {}
+    } catch (e) {
+      vRekapError = e.message;
+      console.warn('[compare] Exception v_rekap_provinsi:', e.message);
+    }
 
     // Ambil rincian duplikasi dari npsn_ganda_detail untuk membedakan Paginasi vs Ganda Riil
     const dupDetailMap = new Map();

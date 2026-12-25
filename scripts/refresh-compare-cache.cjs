@@ -81,15 +81,20 @@ async function refreshCache() {
   // 3. Ambil count riil dari v_rekap_provinsi
   const dbTotalsMap = new Map();
   try {
-    const { data: vRekap } = await supabase.from('v_rekap_provinsi').select('*');
-    if (vRekap && vRekap.length > 0) {
+    const { data: vRekap, error: vErr } = await supabase.from('v_rekap_provinsi').select('*');
+    if (vErr) {
+      console.warn('  ⚠️  Gagal membaca v_rekap_provinsi:', vErr.message);
+    } else if (vRekap && vRekap.length > 0) {
       vRekap.forEach(r => {
         if (r.nama_provinsi) {
-          dbTotalsMap.set(cleanName(r.nama_provinsi), r.total_sekolah || 0);
+          const key = cleanName(r.nama_provinsi);
+          dbTotalsMap.set(key, (dbTotalsMap.get(key) || 0) + (r.total_sekolah || 0));
         }
       });
     }
-  } catch (e) {}
+  } catch (e) {
+    console.warn('  ⚠️  Exception v_rekap_provinsi:', e.message);
+  }
 
   // Ambil rincian duplikasi dari npsn_ganda_detail untuk membedakan Paginasi vs Ganda Riil
   const dupDetailMap = new Map();
