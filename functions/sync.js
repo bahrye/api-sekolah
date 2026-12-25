@@ -74,7 +74,7 @@ export async function onRequestGet(context) {
       supabase.from('provinsi_sync_status').select('nama_provinsi, total_db, terakhir_sukses, api_duplicates, api_empty_npsn, api_unrecognized_shapes'),
       supabase.from('cache_data').select('value, updated_at').eq('key', 'perbandingan').maybeSingle(),
       supabase.from('log_aktivitas_provinsi').select('total_baru, total_diperbarui, total_tidak_berubah').gte('waktu_selesai', startOfWibDayUtc),
-      supabase.from('log_aktivitas_provinsi').select('*').order('waktu_selesai', { ascending: false }).limit(5),
+      supabase.from('log_aktivitas_provinsi').select('*').order('waktu_selesai', { ascending: false }).limit(30),
       supabase.from('npsn_ganda_detail').select('nama_provinsi, sekolah_detail')
     ]);
 
@@ -82,7 +82,17 @@ export async function onRequestGet(context) {
     const provStatusList = provRes.data || [];
     const cacheRow = cacheRes.data;
     const logs = logsRes.data || [];
-    const logAktivitasList = latestLogRes.data || [];
+    const allLogAktivitas = latestLogRes.data || [];
+    const LOGS_PER_PAGE = 5;
+    const totalLogs = allLogAktivitas.length;
+    const totalLogPages = Math.max(1, Math.ceil(totalLogs / LOGS_PER_PAGE));
+    let currentLogPage = parseInt(url.searchParams.get('page'), 10);
+    if (!Number.isFinite(currentLogPage) || currentLogPage < 1) currentLogPage = 1;
+    if (currentLogPage > totalLogPages) currentLogPage = totalLogPages;
+    const logAktivitasList = allLogAktivitas.slice(
+      (currentLogPage - 1) * LOGS_PER_PAGE,
+      currentLogPage * LOGS_PER_PAGE
+    );
 
     // Ambil rincian duplikasi dari npsn_ganda_detail untuk membedakan Paginasi vs Ganda Riil
     const dupDetailMap = new Map();
@@ -814,9 +824,27 @@ let row1 = results?.find(r => r.id === 1) || { bentuk_aktif: 'tk', offset_terakh
           </div>
         `;
 
-        // logAktivitasList sudah diambil secara paralel di awal (Promise.all)
+        // logAktivitasList sudah dipaginasi dari 30 aktivitas terbaru (5 per halaman)
+        let paginationHtml = '';
+        if (totalLogPages > 1) {
+          const btnStyle = (active, disabled) =>
+            `padding: 6px 12px; border-radius: 8px; font-size: 12px; font-weight: 700; border: 1px solid ${active ? 'rgba(99, 102, 241, 0.7)' : 'rgba(255,255,255,0.12)'}; background: ${active ? 'rgba(99, 102, 241, 0.25)' : 'rgba(255,255,255,0.04)'}; color: ${disabled ? 'rgba(148,163,184,0.4)' : (active ? '#c7d2fe' : '#cbd5e1')}; cursor: ${disabled ? 'not-allowed' : 'pointer'}; transition: all 0.2s;`;
+          const pageButtons = [];
+          pageButtons.push(`<button type="button" ${currentLogPage <= 1 ? 'disabled' : `onclick="changeLogPage(${currentLogPage - 1})"`} style="${btnStyle(false, currentLogPage <= 1)}">&laquo; Prev</button>`);
+          for (let p = 1; p <= totalLogPages; p++) {
+            pageButtons.push(`<button type="button" onclick="changeLogPage(${p})" style="${btnStyle(p === currentLogPage, false)}">${p}</button>`);
+          }
+          pageButtons.push(`<button type="button" ${currentLogPage >= totalLogPages ? 'disabled' : `onclick="changeLogPage(${currentLogPage + 1})"`} style="${btnStyle(false, currentLogPage >= totalLogPages)}">Next &raquo;</button>`);
 
-        const paginationHtml = '<div style="font-size: 11px; color: var(--text-muted); text-align: right; margin-top: 6px;">Menampilkan maksimal 5 aktivitas sinkronisasi terbaru</div>';
+          paginationHtml = `
+            <div id="log-pagination" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 12px;">
+              <div style="font-size: 11px; color: var(--text-muted);">Halaman ${currentLogPage} dari ${totalLogPages} (Total ${totalLogs} aktivitas terbaru)</div>
+              <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">${pageButtons.join('')}</div>
+            </div>
+          `;
+        } else {
+          paginationHtml = `<div id="log-pagination" style="font-size: 11px; color: var(--text-muted); text-align: right; margin-top: 6px;">Menampilkan ${totalLogs} aktivitas sinkronisasi terbaru (maksimal 30)</div>`;
+        }
 
         const pStatusMap = new Map((provStatusList || []).map(p => [cleanName(p.nama_provinsi), p]));
         const compDataMap = new Map(((compareCache && compareCache.value) || []).map(c => [cleanName(c.nama), c]));
