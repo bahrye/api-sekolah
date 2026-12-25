@@ -92,7 +92,7 @@ export async function onRequestGet(context) {
     // Hitung kuota harian riil
     const currentDayOfWeek = new Date(Date.now() + 7 * 60 * 60 * 1000).getUTCDay() || 7;
     const isMandatoryUpdateDay = (currentDayOfWeek === 3 || currentDayOfWeek === 4);
-    const batasAman = isMandatoryUpdateDay ? 350000 : 150000;
+    const batasAman = 500000;
 
     let syncedToday = (logs || []).reduce(
       (acc, l) => acc + (l.total_baru || 0) + (l.total_diperbarui || 0) + (l.total_tidak_berubah || 0),

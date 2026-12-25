@@ -328,9 +328,9 @@ async function fetchCustomData() {
 
           // Kuota aman penulisan baris per hari:
           // Pada hari Full Sync (Rabu & Kamis), alokasikan kuota yang cukup untuk menyelesaikan seluruh provinsi terjadwal (Rabu: ~303k, Kamis: ~252k).
-          // Pada hari biasa (Smart Sync), batasi aman 150.000 data per hari.
-          const dynamicFullSyncLimit = Math.max(scheduledTodayTotal + 15000, 350000);
-          const BATAS_AMAN_DATA_PER_HARI = Math.max(150000, isMandatoryUpdateDay ? dynamicFullSyncLimit : 150000); 
+          // Pada hari biasa (Smart Sync) maupun Full Sync, batas aman harian 500.000 data per hari.
+          const dynamicFullSyncLimit = Math.max(scheduledTodayTotal + 15000, 500000);
+          const BATAS_AMAN_DATA_PER_HARI = Math.max(500000, isMandatoryUpdateDay ? dynamicFullSyncLimit : 500000); 
           let totalDataSaatIni = compareJson.synced_today || 0;
 
           console.log(`📊 Kuota yang sudah terpakai hari ini: ${totalDataSaatIni.toLocaleString('id-ID')} / ${BATAS_AMAN_DATA_PER_HARI.toLocaleString('id-ID')}`);

@@ -586,8 +586,8 @@ let row1 = results?.find(r => r.id === 1) || { bentuk_aktif: 'tk', offset_terakh
               return sum + (p ? (p.total_api || 0) : 0);
             }, 0)
           : 0;
-        const dynamicFullSyncLimit = Math.max(scheduledTodayTotal + 15000, 350000);
-        const BATAS_AMAN = Math.max(150000, isMandatoryUpdateDay ? dynamicFullSyncLimit : 150000);
+        const dynamicFullSyncLimit = Math.max(scheduledTodayTotal + 15000, 500000);
+        const BATAS_AMAN = Math.max(500000, isMandatoryUpdateDay ? dynamicFullSyncLimit : 500000);
         const syncedTodayFromLogs = (logs || []).reduce((a, l) => a + (l.total_baru || 0) + (l.total_diperbarui || 0) + (l.total_tidak_berubah || 0), 0);
         let syncedToday = syncedTodayFromLogs;
 
@@ -721,7 +721,7 @@ let row1 = results?.find(r => r.id === 1) || { bentuk_aktif: 'tk', offset_terakh
                             return sum + (p ? (p.total_api || 0) : 0);
                           }, 0)
                         : 0;
-                      let newLimit = isNextDayMandatory ? Math.max(nextDayScheduledTotal + 15000, 350000) : 150000;
+                      let newLimit = isNextDayMandatory ? Math.max(nextDayScheduledTotal + 15000, 500000) : 500000;
                       
                       let newDay = { offset: newOffset, used: (d.total_api || 0), limit: newLimit, items: 1 };
                       daysSim.push(newDay);
