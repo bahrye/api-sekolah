@@ -192,6 +192,54 @@ async function cancelQueuedRunsGithub() {
   } catch (e) {}
 }
 
+async function restAndDispatchNextRun(rawProvinsi = '') {
+  const token = process.env.GITHUB_TOKEN || process.env.GH_TOKEN;
+  const repo = process.env.GITHUB_REPOSITORY;
+
+  // Bersihkan antrean lama sebelum menjadwalkan run lanjutan
+  await cancelQueuedRunsGithub();
+
+  const restSeconds = 50;
+  console.log(`😴 Istirahat sejenak ${restSeconds} detik sebelum melanjutkan proses di runner baru...`);
+  await new Promise((r) => setTimeout(r, restSeconds * 1000));
+
+  if (!token || !repo) {
+    console.log('ℹ️ GITHUB_TOKEN/GITHUB_REPOSITORY tidak tersedia — proses akan dilanjutkan oleh jadwal cron berikutnya.');
+    return;
+  }
+
+  try {
+    const provInput = (rawProvinsi && rawProvinsi !== 'SEMUA') ? rawProvinsi : '';
+    const dispatchUrl = `https://api.github.com/repos/${repo}/actions/workflows/sync-sekolah-15m.yml/dispatches`;
+    const res = await fetch(dispatchUrl, {
+      method: 'POST',
+      headers: {
+        'Accept': 'application/vnd.github+json',
+        'Authorization': `Bearer ${token}`,
+        'X-GitHub-Api-Version': '2022-11-28',
+        'User-Agent': 'api-sekolah-sync-continuation',
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        ref: 'main',
+        inputs: {
+          pilihan_provinsi: provInput,
+          mulai_dari_awal: 'false',
+        },
+      }),
+    });
+
+    if (res.ok || res.status === 204) {
+      console.log(`🚀 Workflow lanjutan berhasil dipicu otomatis (provinsi: "${provInput || 'Auto/Smart Sync'}", mulai_dari_awal: false).`);
+    } else {
+      const errText = await res.text().catch(() => '');
+      console.warn(`⚠️ Gagal memicu workflow lanjutan (${res.status}): ${errText}`);
+    }
+  } catch (e) {
+    console.warn(`⚠️ Error saat memicu workflow lanjutan: ${e.message}`);
+  }
+}
+
 async function fetchCustomData() {
   await loadProvinces();
   await cancelQueuedRunsGithub();
@@ -775,8 +823,8 @@ async function fetchCustomData() {
       const currentT = tasks[taskIndex];
       const nextProv = PROVINCES[currentT.prov] || currentT.prov;
       console.log(`📌 Posisi terpotong berhasil tersimpan di server: Provinsi ${nextProv}, Bentuk [${currentT.bentuk.toUpperCase()}], Offset ${offset}.`);
-      console.log(`➡️ Proses selesai dengan rapi (exit 0) dan akan dilanjutkan otomatis dari titik ini pada giliran berikutnya.`);
-      await cancelQueuedRunsGithub();
+      console.log(`➡️ Memasuki jeda istirahat lalu memicu run lanjutan secara otomatis...`);
+      await restAndDispatchNextRun(process.env.PILIHAN_PROVINSI || '');
       break;
     }
 
@@ -978,8 +1026,8 @@ async function fetchCustomData() {
         const currentT = tasks[taskIndex];
         const nextProv = PROVINCES[currentT.prov] || currentT.prov;
         console.log(`📌 Posisi terpotong berhasil tersimpan di server: Provinsi ${nextProv}, Bentuk [${bentukAktif.toUpperCase()}], Offset ${offset}.`);
-        console.log(`➡️ Proses selesai dengan rapi (exit 0) dan akan dilanjutkan otomatis dari titik ini pada giliran berikutnya.`);
-        await cancelQueuedRunsGithub();
+        console.log(`➡️ Memasuki jeda istirahat lalu memicu run lanjutan secara otomatis...`);
+        await restAndDispatchNextRun(process.env.PILIHAN_PROVINSI || '');
         break;
       }
 
