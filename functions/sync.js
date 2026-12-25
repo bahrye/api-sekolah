@@ -1334,6 +1334,12 @@ let row1 = results?.find(r => r.id === 1) || { bentuk_aktif: 'tk', offset_terakh
       autoReloadTimer = setTimeout(doAutoReload, delay);
     }
 
+    let fetchFullHtmlTimer = null;
+    function scheduleFetchFullHtml(delay = 800) {
+      if (fetchFullHtmlTimer) clearTimeout(fetchFullHtmlTimer);
+      fetchFullHtmlTimer = setTimeout(fetchFullHtml, delay);
+    }
+
     async function fetchFullHtml() {
       try {
         const isShowAll = sessionStorage.getItem("compareShowAll") === "true";
@@ -1388,6 +1394,16 @@ let row1 = results?.find(r => r.id === 1) || { bentuk_aktif: 'tk', offset_terakh
       } catch (err) {
         console.error("Gagal memuat ulang data penuh:", err);
       }
+    }
+
+    function escapeHtml(str) {
+      if (str == null) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
     }
 
     function formatWIBClient(dStr) {
@@ -1596,13 +1612,13 @@ let row1 = results?.find(r => r.id === 1) || { bentuk_aktif: 'tk', offset_terakh
           })
           .on('postgres_changes', { event: '*', schema: 'public', table: 'log_aktivitas_provinsi' }, function(payload) {
             doAutoReload();
-            fetchFullHtml();
+            scheduleFetchFullHtml(800);
           })
           .on('postgres_changes', { event: '*', schema: 'public', table: 'provinsi_sync_status' }, function(payload) {
-            fetchFullHtml();
+            scheduleFetchFullHtml(800);
           })
           .on('postgres_changes', { event: '*', schema: 'public', table: 'cache_data' }, function(payload) {
-            fetchFullHtml();
+            scheduleFetchFullHtml(800);
           })
           .subscribe();
       } catch (err) {
@@ -1764,7 +1780,7 @@ let row1 = results?.find(r => r.id === 1) || { bentuk_aktif: 'tk', offset_terakh
     </a>
     
     <div style="font-size: 12px; color: var(--text-muted); margin-top: 24px; font-weight: 500;">
-      Halaman refresh otomatis setiap 5 detik
+      Pembaruan real-time otomatis (WebSocket &amp; polling adaptif)
     </div>
   </div>
 
@@ -1815,34 +1831,35 @@ let row1 = results?.find(r => r.id === 1) || { bentuk_aktif: 'tk', offset_terakh
               : '<span style="background: rgba(244, 63, 94, 0.15); color: #fb7185; padding: 3px 10px; border-radius: 6px; font-size: 11px; font-weight: 700; margin-left: 8px; border: 1px solid rgba(244, 63, 94, 0.3);">⚠️ NPSN Ganda (Data Berbeda)</span>';
 
             html += '<div style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); border-radius: 14px; padding: 16px; margin-bottom: 12px; border-left: 4px solid ' + borderColor + ';">' +
-                    '<div style="font-weight: 700; color: var(--primary-light); font-size: 14px; margin-bottom: 8px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">NPSN: ' + item.npsn + badgeHtml + '</div>' +
+                    '<div style="font-weight: 700; color: var(--primary-light); font-size: 14px; margin-bottom: 8px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">NPSN: ' + escapeHtml(item.npsn) + badgeHtml + '</div>' +
                     '<div style="display: flex; flex-direction: column; gap: 10px;">';
             item.sekolahList.forEach(function(s) {
               html += '<div style="padding-left: 10px; border-left: 2px solid rgba(255,255,255,0.1); font-size: 13px;">' +
-                      '<strong style="color: var(--text-main);">' + s.nama + '</strong> <span style="background: rgba(255,255,255,0.08); color: var(--text-subtle); padding: 2px 6px; border-radius: 4px; font-size: 11px; text-transform: uppercase;">' + s.bentuk + '</span>' +
-                      '<div style="color: var(--text-muted); margin-top: 4px;">Status: ' + s.status + ' | Kecamatan: ' + s.kecamatan + ' | Kabupaten: ' + s.kabupaten + '</div>' +
-                      '<div style="color: var(--text-muted); font-size: 12px; margin-top: 2px;">Alamat: ' + (s.alamat || '-') + '</div>' +
+                      '<strong style="color: var(--text-main);">' + escapeHtml(s.nama) + '</strong> <span style="background: rgba(255,255,255,0.08); color: var(--text-subtle); padding: 2px 6px; border-radius: 4px; font-size: 11px; text-transform: uppercase;">' + escapeHtml(s.bentuk) + '</span>' +
+                      '<div style="color: var(--text-muted); margin-top: 4px;">Status: ' + escapeHtml(s.status) + ' | Kecamatan: ' + escapeHtml(s.kecamatan) + ' | Kabupaten: ' + escapeHtml(s.kabupaten) + '</div>' +
+                      '<div style="color: var(--text-muted); font-size: 12px; margin-top: 2px;">Alamat: ' + escapeHtml(s.alamat || '-') + '</div>' +
                       '</div>';
             });
             html += '</div></div>';
           });
 
           let modalHeaderTitle = '';
+          const safeProv = escapeHtml(provinsi);
           if (countDifferent === 0) {
-            modalHeaderTitle = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg> Detail NPSN Paginasi - Provinsi ' + provinsi;
+            modalHeaderTitle = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg> Detail NPSN Paginasi - Provinsi ' + safeProv;
           } else if (countIdentical === 0) {
-            modalHeaderTitle = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fb7185" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg> Detail NPSN Ganda - Provinsi ' + provinsi;
+            modalHeaderTitle = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fb7185" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg> Detail NPSN Ganda - Provinsi ' + safeProv;
           } else {
-            modalHeaderTitle = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#60a5fa" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg> Detail Duplikasi NPSN - Provinsi ' + provinsi;
+            modalHeaderTitle = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#60a5fa" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg> Detail Duplikasi NPSN - Provinsi ' + safeProv;
           }
           title.innerHTML = modalHeaderTitle;
           content.innerHTML = html;
         } else {
-          title.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#60a5fa" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg> Detail Duplikasi NPSN - Provinsi ' + provinsi;
+          title.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#60a5fa" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg> Detail Duplikasi NPSN - Provinsi ' + escapeHtml(provinsi);
           content.innerHTML = '<div style="text-align: center; padding: 20px; color: var(--text-muted);">Tidak ada detail data NPSN ganda/paginasi yang disimpan untuk provinsi ini. Jalankan sync ulang untuk memperbarui detail.</div>';
         }
       } catch (e) {
-        content.innerHTML = '<div style="text-align: center; padding: 20px; color: var(--danger);">Gagal memuat detail data: ' + e.message + '</div>';
+        content.innerHTML = '<div style="text-align: center; padding: 20px; color: var(--danger);">Gagal memuat detail data: ' + escapeHtml(e.message) + '</div>';
       }
     }
     

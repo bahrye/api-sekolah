@@ -353,16 +353,10 @@ async function fetchCustomData() {
                 }
               } else {
                 // Pada hari biasa (Smart Sync):
-                // Jika sudah disinkronkan hari ini, tapi masih ada selisih, cek apakah kuota harian masih muat (<= 150.000).
-                // Jika masih muat, perbolehkan dimajukan ke hari ini agar selisih segera tuntas!
+                // Jika sudah selesai disinkronkan hari ini, skip agar tidak mengulang provinsi yang sama terus-menerus.
                 if (syncedDate === todayDate) {
-                  const sisaKuota = Math.max(0, BATAS_AMAN_DATA_PER_HARI - totalDataSaatIni);
-                  if ((d.total_api || 0) > sisaKuota) {
-                    console.log(`✅ ${d.nama} diabaikan (Sudah disinkronkan hari ini dan kuota sisa (${sisaKuota.toLocaleString('id-ID')}) tidak cukup untuk ${(d.total_api || 0).toLocaleString('id-ID')} data, tunggu besok)`);
-                    return false;
-                  } else {
-                    console.log(`⚡ ${d.nama} dimajukan ke hari ini karena masih ada selisih (${d.selisih}) dan kuota harian masih mencukupi.`);
-                  }
+                  console.log(`✅ ${d.nama} diabaikan (Sudah disinkronkan hari ini)`);
+                  return false;
                 }
               }
             }
