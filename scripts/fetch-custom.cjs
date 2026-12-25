@@ -285,7 +285,7 @@ async function fetchCustomData() {
     try {
       console.log(`Mengambil data perbandingan terbaru (Smart Sync) dari ${WORKER_URL}/api/compare?refresh=true...`);
       const compareRes = await fetch(`${WORKER_URL}/api/compare?refresh=true`, {
-        headers: SYNC_SECRET ? { 'x-cron-secret': SYNC_SECRET } : {},
+        headers: CRON_SECRET ? { 'x-cron-secret': CRON_SECRET } : {},
       });
       if (compareRes.ok) {
         const compareCt = compareRes.headers.get('content-type') || '';

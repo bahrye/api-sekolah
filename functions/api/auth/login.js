@@ -1,4 +1,5 @@
-import { getSupabase } from '../../lib/db.js';
+import { createClient } from '@supabase/supabase-js';
+import { MISSING_DATABASE_URL_MSG } from '../../lib/db.js';
 import { createSessionToken, createAuthCookie } from '../../lib/auth.js';
 
 // Rate limiter per-IP di memori isolate (pertahanan lapis pertama selain Cloudflare WAF)
@@ -71,12 +72,21 @@ export async function onRequestPost(context) {
       });
     }
 
-    const supabase = getSupabase(env);
+    const sbUrl = env?.SUPABASE_URL || process?.env?.SUPABASE_URL;
+    const sbKey = env?.SUPABASE_ANON_KEY || env?.SUPABASE_SERVICE_ROLE_KEY || process?.env?.SUPABASE_ANON_KEY || process?.env?.SUPABASE_SERVICE_ROLE_KEY;
+    if (!sbUrl || !sbKey) {
+      throw new Error(MISSING_DATABASE_URL_MSG);
+    }
+
+    // Gunakan client terpisah (non-cached) khusus login agar tidak mencemari sesi singleton service_role
+    const authClient = createClient(sbUrl, sbKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
     let isAuthenticated = false;
 
     // Verifikasi melalui Supabase Auth (Tersimpan aman di skema internal auth.users)
     try {
-      const { data: authData, error: authErr } = await supabase.auth.signInWithPassword({
+      const { data: authData, error: authErr } = await authClient.auth.signInWithPassword({
         email,
         password,
       });
