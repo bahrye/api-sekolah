@@ -109,14 +109,15 @@ export async function onRequestGet(context) {
         }
       });
 
+      const cacheUpdatedMs = parseDateMs(cacheRow.updated_at);
       rawCompare.forEach(item => {
         const cName = cleanName(item.nama);
-        if ((!item.total_db || item.total_db <= 0) && pMap.has(cName) && pMap.get(cName).total_db > 0) {
-          item.total_db = pMap.get(cName).total_db;
-        }
-
-        if (pMap.has(cName)) {
-          const p = pMap.get(cName);
+        const p = pMap.get(cName);
+        if (p) {
+          const pSyncMs = parseDateMs(p.terakhir_sukses);
+          if (p.total_db > 0 && (!item.total_db || item.total_db <= 0 || pSyncMs > cacheUpdatedMs)) {
+            item.total_db = p.total_db;
+          }
           if (p.terakhir_sukses) item.terakhir_sukses = p.terakhir_sukses;
           item.api_duplicates = p.api_duplicates || 0;
           item.api_empty_npsn = p.api_empty_npsn || 0;
