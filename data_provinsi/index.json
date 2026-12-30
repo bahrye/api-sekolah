@@ -1,7 +1,7 @@
 {
-  "last_updated": "2026-12-29T22:42:52.862Z",
+  "last_updated": "2026-12-30T22:44:19.886Z",
   "total_provinsi": 39,
-  "total_sekolah": 555663,
+  "total_sekolah": 554372,
   "provinsi": [
     {
       "nama": "LUAR NEGERI",
@@ -232,7 +232,7 @@
       "files": [
         "data_papua_pegunungan.json"
       ],
-      "total": 1761
+      "total": 1162
     },
     {
       "nama": "PROV. PAPUA SELATAN",
@@ -248,7 +248,7 @@
       "files": [
         "data_papua_tengah.json"
       ],
-      "total": 1648
+      "total": 956
     },
     {
       "nama": "PROV. RIAU",
