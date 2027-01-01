@@ -1,7 +1,7 @@
 {
-  "last_updated": "2026-12-31T22:36:42.638Z",
+  "last_updated": "2027-01-01T22:41:23.699Z",
   "total_provinsi": 39,
-  "total_sekolah": 555663,
+  "total_sekolah": 555426,
   "provinsi": [
     {
       "nama": "LUAR NEGERI",
@@ -232,7 +232,7 @@
       "files": [
         "data_papua_pegunungan.json"
       ],
-      "total": 1761
+      "total": 1524
     },
     {
       "nama": "PROV. PAPUA SELATAN",
